@@ -383,7 +383,7 @@
       </li>
       <li class="menu-item" id="menu-deep" onclick="switchMode('deep')">
         <span>🧬 종합 심화진단</span>
-        <span class="lock-badge" id="lockIcon">🔑 2.9k</span>
+        <span class="lock-badge" id="lockIcon">BETA</span>
       </li>
     </ul>
     
@@ -395,7 +395,7 @@
 
   <div class="sidebar-footer">
     <div class="menu-item btn-admin-trigger" onclick="tryEnterAdmin()">
-      <span>⚙️ 관리자 모드</span>
+      <span>⚙️ 결과 미리보기</span>
     </div>
   </div>
 </div>
@@ -469,12 +469,12 @@
   <footer style="margin-top: 60px; padding: 30px 20px; background: #eef2ff; border-top: 1px solid #dde3f0; text-align: center; font-size: 0.78rem; color: #666; line-height: 1.6; width: 100%;">
     <div style="max-width: 800px; margin: 0 auto;">
       <p style="font-weight: 700; color: #4776e6; margin-bottom: 8px;">🧭 TCI 성격 진단 서비스</p>
-      <p>상호명: [서비스 이름] | 대표자: 이종석 | 사업자등록번호: [준비중]</p>
-      <p>통신판매업신고: [준비중] | 주소: [오산시 등 주소지 입력]</p>
-      <p>고객문의: <a href="mailto:ehdejrlekd@gmail.com" style="color: #4776e6; text-decoration: none;">ehdejrlekd@gmail.com</a></p>
-      
+      <p>베타 기간 무료 제공 · 결제 없이 모든 문항을 이용할 수 있습니다.</p>
+      <p>본 검사는 연구·자기이해 목적의 자가진단이며, 의학적 진단을 대체하지 않습니다.</p>
+      <p>검사 응답은 사용 중인 브라우저(로그인 시 본인 계정)에만 저장됩니다.</p>
+
       <div style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed #ccd4e8;">
-        <a href="#" onclick="alert('[환불 규정 가드]\n\n본 서비스는 결제 즉시 결과물이 제공되는 디지털 콘텐츠 특성상, 결제 완료 후 결과 열람이 시작되면 단순 변심으로 인한 환불이 불가합니다.\n\n시스템 오류 등의 사유로 열람 실패 시 이메일로 접수해주시면 확인 후 처리해 드립니다.'); return false;" style="color: #e53e3e; font-weight: 700; text-decoration: underline; margin-right: 15px;">이용약관 및 환불규정</a>
+        <a href="#" onclick="alert('[이용 안내]\n\n· 베타 기간에는 모든 문항을 무료로 이용할 수 있습니다.\n· 결과는 참고용 자가진단이며 전문적 진단·치료를 대신하지 않습니다.\n· 검사 응답은 이용 중인 브라우저에 저장되며, 구글 로그인 시 본인 계정에 저장됩니다.'); return false;" style="color: #e53e3e; font-weight: 700; text-decoration: underline; margin-right: 15px;">이용 안내</a>
         <span style="color: #aaa;">|</span>
         <span style="margin-left: 15px;">Copyright © 2026. All rights reserved.</span>
       </div>
@@ -483,13 +483,13 @@
 
 </div> <div class="modal-overlay" id="payModal">
   <div class="pay-modal">
-    <span class="pay-icon">🔒</span>
-    <div class="pay-title">종합 심화 정밀진단 해금</div>
-    <div class="pay-desc">온라인 TCI 데이터 및 하위 척도 완벽 분석!<br><strong>총 105개 문항</strong>으로 더 고도화된 프로파일을 확인하세요.</div>
-    <div class="pay-price">2,900원</div>
+    <span class="pay-icon">🌱</span>
+    <div class="pay-title">종합 심화 정밀진단 (베타)</div>
+    <div class="pay-desc">온라인 TCI 데이터 및 하위 척도 분석!<br><strong>총 105개 문항</strong>을 베타 기간 동안 <strong>무료</strong>로 확인하세요.</div>
+    <div class="pay-price">무료</div>
     <div class="pay-btn-group">
-      <button class="pay-btn btn-pay-cancel" onclick="closePayModal()">취소</button>
-      <button class="pay-btn btn-pay-submit" id="btnPaySubmit">결제 및 해금하기</button>
+      <button class="pay-btn btn-pay-cancel" onclick="closePayModal()">닫기</button>
+      <button class="pay-btn btn-pay-submit" id="btnPaySubmit">무료로 시작하기</button>
     </div>
   </div>
 </div>
@@ -502,7 +502,7 @@
 (function () {
   'use strict';
   
-  var ADMIN_PASSWORD = "1992";
+  // 관리자(결과 미리보기) 패널은 인증 없이 열리는 브라우저 내 시뮬레이터입니다.
   var isPremiumUnlocked = false;
   var currentUser = null; // 현재 클라우드 로그인된 유저 바인딩 객체
 
@@ -517,10 +517,41 @@
     measurementId: "G-EGMRNGK6PR"
   };
   
-  // 엔진 구동 및 원격 DB 로더 개방
-  firebase.initializeApp(firebaseConfig);
-  var auth = firebase.auth();
-  var db = firebase.firestore();
+  // Firebase SDK 로드 실패·차단 시에도 앱이 멈추지 않도록 방어 (로컬 저장 모드로 동작)
+  var auth = null;
+  var db = null;
+  var firebaseActive = false;
+  try {
+    if (typeof firebase !== 'undefined' && firebase && typeof firebase.initializeApp === 'function') {
+      firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth();
+      db = firebase.firestore();
+      firebaseActive = true;
+    }
+  } catch (err) {
+    console.warn('Firebase 초기화 실패 - 로컬 저장만 사용합니다.', err);
+  }
+  if (!auth) {
+    auth = {
+      onAuthStateChanged: function() {},
+      signOut: function() { return Promise.resolve(); },
+      signInWithPopup: function() { return Promise.reject(new Error('firebase-unavailable')); }
+    };
+  }
+  if (!db) {
+    var noopDocs = { docs: [], empty: true, forEach: function() {} };
+    var noopChain = null;
+    if (typeof Proxy === 'function') {
+      noopChain = new Proxy(function() {}, {
+        get: function() { return noopChain; },
+        apply: function() { return Promise.resolve(noopDocs); }
+      });
+      db = noopChain;
+    } else {
+      var noopFn = function() { return { docs: [], empty: true, forEach: function() {}, get: function() { return Promise.resolve(noopDocs); }, add: function() { return Promise.resolve(); }, doc: function() { return noopFn; }, collection: function() { return noopFn; } }; };
+      db = { collection: noopFn };
+    }
+  }
 
   var briefQuestions = [
     { dim:"NS", text:"새롭고 낯선 상황을 만나면 흥분되고 에너지가 넘친다." },
@@ -855,6 +886,10 @@
 
   /* 🔐 구글 로그인 인터페이스 */
   window.loginWithGoogle = function() {
+    if (!firebaseActive) {
+      alert("지금은 클라우드 로그인을 쓸 수 없습니다. 로그인 없이도 검사와 저장(이 브라우저)은 정상 이용 가능합니다.");
+      return;
+    }
     var provider = new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(provider)
       .then(function(result) {
@@ -868,6 +903,7 @@
 
   /* 🔐 로그아웃 및 보관함 복구 */
   window.logoutFirebase = function() {
+    if (!firebaseActive) { alert("이미 로컬 저장 모드입니다."); return; }
     auth.signOut().then(function() {
       alert("로그아웃 완료 ㅇㅋ!");
       currentUser = null;
@@ -905,10 +941,7 @@
   }
 
   window.switchMode = function(mode) {
-    if (mode === 'deep' && !isPremiumUnlocked) {
-      payModal.classList.add('active');
-      return;
-    }
+    
     currentMode = mode;
     document.querySelectorAll('.menu-item').forEach(function (el) {
       el.classList.remove('active');
@@ -942,14 +975,9 @@
 
   /* ⚙️ 관리자 검증 모듈 */
   window.tryEnterAdmin = function() {
-    var pw = prompt("관리자 인증 비밀번호를 입력하세요:");
-    if (pw === ADMIN_PASSWORD) {
-      alert("마스터 패널을 활성화합니다.");
-      buildAdminPanel();
-      showScreen('screen-admin');
-    } else if (pw !== null) {
-      alert("인증 실패!");
-    }
+    if (typeof buildAdminPanel === 'function') buildAdminPanel();
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('active'); });
+    if (typeof screenAdmin !== 'undefined' && screenAdmin) screenAdmin.classList.add('active');
   };
 
   function buildAdminPanel() {
